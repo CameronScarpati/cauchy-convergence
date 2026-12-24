@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   getTheme,
   initTheme,
@@ -154,5 +154,65 @@ describe('theme', () => {
       fire({ matches: false })
       expect(getTheme(root)).toBe('light')
     }
+  })
+})
+
+/* A page with the two theme-color metas of index.html, whose --bg follows the
+   data-theme of its root as tokens.css does. */
+function fakePage() {
+  const root = fakeRoot()
+  const metas = ['#F6F7F6', '#101418'].map((color) => {
+    const meta = fakeRoot()
+    meta.setAttribute('content', color)
+    return meta
+  })
+  vi.stubGlobal('document', { documentElement: root, querySelectorAll: () => metas })
+  vi.stubGlobal('getComputedStyle', () => ({
+    getPropertyValue: () => (getTheme(root) === 'dark' ? ' #101418' : ' #F6F7F6'),
+  }))
+  const colors = () => metas.map((meta) => meta.getAttribute('content'))
+  return { root, colors }
+}
+
+describe('browser theme colour', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('follows the in-page switch whichever system scheme the metas match', () => {
+    const { root, colors } = fakePage()
+    const storage = fakeStorage()
+    toggleTheme(storage, root, 'light')
+    expect(colors()).toEqual(['#101418', '#101418'])
+    toggleTheme(storage, root, 'light')
+    expect(colors()).toEqual(['#F6F7F6', '#F6F7F6'])
+  })
+
+  it('takes a stored choice at boot', () => {
+    const { root, colors } = fakePage()
+    const storage = fakeStorage()
+    storage.setItem('cauchy-theme', 'dark')
+    initTheme(storage, root, 'light')
+    expect(colors()).toEqual(['#101418', '#101418'])
+  })
+
+  it('follows a live system change while no choice is stored', () => {
+    const { root, colors } = fakePage()
+    let fire: (event: { matches: boolean }) => void = () => {}
+    const media = {
+      addEventListener: (_type: 'change', listener: (event: { matches: boolean }) => void) => {
+        fire = listener
+      },
+    }
+    watchSystemTheme(media, fakeStorage(), root)
+    fire({ matches: true })
+    expect(colors()).toEqual(['#101418', '#101418'])
+  })
+
+  it('keeps the authored colours when the background token is empty', () => {
+    const { root, colors } = fakePage()
+    vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '' }))
+    setTheme('dark', root)
+    expect(colors()).toEqual(['#F6F7F6', '#101418'])
   })
 })

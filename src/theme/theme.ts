@@ -7,6 +7,20 @@ const THEME_KEY = 'cauchy-theme'
 
 export function setTheme(theme: ThemeName, root: ThemeRoot = document.documentElement): void {
   root.setAttribute('data-theme', theme)
+  syncThemeColor(root)
+}
+
+/* The theme-color metas in index.html are picked by the system scheme, which an
+   in-page switch does not change. Both take the page's current --bg, so the one
+   the browser reads matches the page. Outside a document there are none. */
+function syncThemeColor(root: ThemeRoot): void {
+  if (typeof document === 'undefined') return
+  const background = readToken('--bg', root as Element)
+  /* No token means no stylesheet yet: the authored colours are the better ones. */
+  if (!background) return
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+    meta.setAttribute('content', background)
+  }
 }
 
 export function getTheme(root: ThemeRoot = document.documentElement): ThemeName {
