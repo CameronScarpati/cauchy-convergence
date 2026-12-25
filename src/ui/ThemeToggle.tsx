@@ -1,15 +1,12 @@
-import { useState } from 'react'
-import { getTheme, toggleTheme, type ThemeName } from '../theme/theme.ts'
+import { useSyncExternalStore } from 'react'
+import { getTheme, toggleTheme, watchTheme } from '../theme/theme.ts'
 
 export function ThemeToggle() {
-  const [theme, setThemeState] = useState<ThemeName>(() => getTheme())
+  /* The theme also changes without a click, when the system switches. */
+  const theme = useSyncExternalStore(watchTheme, () => getTheme())
   const dark = theme === 'dark'
   return (
-    <button
-      type="button"
-      className="theme-toggle"
-      onClick={() => setThemeState(toggleTheme())}
-    >
+    <button type="button" className="theme-toggle" onClick={() => toggleTheme()}>
       {dark ? 'Light mode' : 'Dark mode'}
     </button>
   )

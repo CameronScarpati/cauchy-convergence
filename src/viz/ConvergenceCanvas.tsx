@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { useReducedMotion } from 'motion/react'
 import type { Readout, SimConfig } from '../config.ts'
 import { mulberry32, type Rng } from '../sim/prng.ts'
 import { cauchySample, normalSample } from '../sim/sampling.ts'
@@ -14,6 +13,7 @@ import {
   type RunningMedian,
 } from '../sim/runningStats.ts'
 import { readToken } from '../theme/theme.ts'
+import { useReducedMotion } from '../ui/useReducedMotion.ts'
 import {
   DEFAULT_MARGIN,
   clearCanvas,
@@ -121,7 +121,7 @@ export function ConvergenceCanvas({
   const dirtyRef = useRef(false)
   const doneAtRef = useRef<number | null>(null)
 
-  const reduced = useReducedMotion() === true
+  const reduced = useReducedMotion()
 
   useEffect(() => {
     configRef.current = config
@@ -434,7 +434,7 @@ export function ConvergenceCanvas({
       ref={wrapperRef}
       className="convergence-canvas"
       role="img"
-      aria-label={`Streaming chart of the running mean and running median of seeded ${distributionName} samples against the dashed location line`}
+      aria-label={`Streaming chart of the running mean and running median of seeded ${distributionName} samples against the dotted location line`}
     >
       <canvas ref={bgRef} aria-hidden="true" />
       <canvas ref={fgRef} aria-hidden="true" />

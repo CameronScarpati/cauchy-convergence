@@ -1,8 +1,9 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { MathBlock, MathInline } from './Math.tsx'
+import { useReducedMotion } from './useReducedMotion.ts'
 
 export function Explainer() {
-  const reduced = useReducedMotion() === true
+  const reduced = useReducedMotion()
   return (
     <motion.section
       className="explainer"

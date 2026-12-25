@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { LIMITS, PRESETS, SPEED_STOPS, type SimConfig } from '../config.ts'
+import { useReducedMotion } from './useReducedMotion.ts'
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const
 
@@ -38,7 +39,9 @@ export function Controls({
   onReseed,
 }: ControlsProps) {
   const [seedText, setSeedText] = useState(String(config.seed))
-  const reduced = useReducedMotion() === true
+  /* With reduced motion the chart is drawn at once, so there is nothing to
+     pause, replay or speed up. */
+  const reduced = useReducedMotion()
 
   useEffect(() => {
     setSeedText(String(config.seed))
@@ -71,6 +74,7 @@ export function Controls({
               key={preset.label}
               type="button"
               className={matchesPreset(config, preset.config) ? 'preset preset-active' : 'preset'}
+              aria-pressed={matchesPreset(config, preset.config)}
               title={preset.note}
               onClick={() => onPreset(preset.config)}
             >
@@ -107,12 +111,15 @@ export function Controls({
         </div>
       </motion.fieldset>
 
-      <motion.label className="control" variants={itemVariants}>
+      {/* Each label points at its slider, because an output inside a label
+          would otherwise take the name. */}
+      <motion.label className="control" htmlFor="control-location" variants={itemVariants}>
         <span className="control-line">
           Location
           <output>{config.location.toFixed(1)}</output>
         </span>
         <input
+          id="control-location"
           type="range"
           {...LIMITS.location}
           value={config.location}
@@ -120,12 +127,13 @@ export function Controls({
         />
       </motion.label>
 
-      <motion.label className="control" variants={itemVariants}>
+      <motion.label className="control" htmlFor="control-scale" variants={itemVariants}>
         <span className="control-line">
           Scale
           <output>{config.scale.toFixed(1)}</output>
         </span>
         <input
+          id="control-scale"
           type="range"
           {...LIMITS.scale}
           value={config.scale}
@@ -133,17 +141,20 @@ export function Controls({
         />
       </motion.label>
 
-      <motion.label className="control" variants={itemVariants}>
+      <motion.label className="control" htmlFor="control-speed" variants={itemVariants}>
         <span className="control-line">
           Speed
           <output>{config.samplesPerSecond} samples/s</output>
         </span>
         <input
+          id="control-speed"
           type="range"
           min={0}
           max={SPEED_STOPS.length - 1}
           step={1}
           value={speedIndex === -1 ? 3 : speedIndex}
+          aria-valuetext={`${config.samplesPerSecond} samples per second`}
+          disabled={reduced}
           onChange={(event) => {
             const next = SPEED_STOPS[Number(event.target.value)]
             if (next !== undefined) onChange({ samplesPerSecond: next })
@@ -151,12 +162,13 @@ export function Controls({
         />
       </motion.label>
 
-      <motion.label className="control" variants={itemVariants}>
+      <motion.label className="control" htmlFor="control-runs" variants={itemVariants}>
         <span className="control-line">
           Overlaid runs
           <output>{config.runs}</output>
         </span>
         <input
+          id="control-runs"
           type="range"
           {...LIMITS.runs}
           value={config.runs}
@@ -202,10 +214,10 @@ export function Controls({
             }}
           />
         </label>
-        <button type="button" onClick={onTogglePause}>
+        <button type="button" disabled={reduced} onClick={onTogglePause}>
           {paused ? 'Resume' : 'Pause'}
         </button>
-        <button type="button" onClick={onRestart}>
+        <button type="button" disabled={reduced} onClick={onRestart}>
           Restart
         </button>
         <button type="button" onClick={onReseed}>
