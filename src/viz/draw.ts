@@ -1,4 +1,5 @@
 import { line } from 'd3-shape'
+import type { OffScaleEvent } from './offScale.ts'
 import { formatTick, type NumericScale } from './scales.ts'
 
 export interface Margin {
@@ -287,23 +288,52 @@ function decimatedPath(
   emit(col, min, max)
 }
 
-export interface OffScaleEvent {
-  n: number
-  value: number
-}
-
 export interface MarkerStyle {
   color: string
+  /* The labels are small text, so their color holds more contrast. */
+  labelColor: string
   /* Casing stroke behind the label so it stays legible over traces. */
   casing: string
   font: string
   formatValue: (v: number) => string
 }
 
+/* Distance from the middle of an arrow to a label, and between two labels. */
+const LABEL_GAP = 9
+
+/*
+ * Where the label of each arrow along one edge starts, or null when there is
+ * no room for it. Marks hold the x of the arrow and the width of its label.
+ * A label goes right of its arrow, else left of it, always inside the plot
+ * and clear of the other labels and arrows.
+ */
+export function labelStarts(
+  marks: { x: number; width: number }[],
+  left: number,
+  right: number,
+): (number | null)[] {
+  const placed: { start: number; end: number }[] = []
+  return marks.map((mark) => {
+    for (const start of [mark.x + LABEL_GAP, mark.x - LABEL_GAP - mark.width]) {
+      const end = start + mark.width
+      const clear =
+        start >= left &&
+        end <= right &&
+        placed.every((p) => start >= p.end + LABEL_GAP || end <= p.start - LABEL_GAP) &&
+        marks.every((m) => m === mark || m.x <= start - LABEL_GAP || m.x >= end + LABEL_GAP)
+      if (clear) {
+        placed.push({ start, end })
+        return start
+      }
+    }
+    return null
+  })
+}
+
 /*
  * The runaway spike annotation: a small arrow pinned at the clip edge with
  * the actual value printed beside it, so off-scale draws are marked rather
- * than hidden. Labels skip neighbors closer than 70px; the arrows remain.
+ * than hidden. A label without room is left out; its arrow remains.
  */
 export function drawOffScaleMarkers(
   ctx: CanvasRenderingContext2D,
@@ -322,38 +352,39 @@ export function drawOffScaleMarkers(
   const top = Math.max(d0, d1)
   ctx.save()
   ctx.font = style.font
+  ctx.textAlign = 'left'
+  ctx.lineWidth = 3
+  ctx.strokeStyle = style.casing
 
-  /* Two passes so a later arrow never stamps over an earlier label. */
-  ctx.fillStyle = style.color
-  for (const event of events) {
-    const x = xScale(event.n)
-    const up = event.value > top
+  for (const up of [true, false]) {
     const edgeY = up ? area.y + 2 : area.y + area.h - 2
     const dir = up ? 1 : -1
-    ctx.beginPath()
-    ctx.moveTo(x, edgeY)
-    ctx.lineTo(x - 4.5, edgeY + dir * 7)
-    ctx.lineTo(x + 4.5, edgeY + dir * 7)
-    ctx.closePath()
-    ctx.fill()
-  }
+    const marks = events
+      .filter((event) => event.value > top === up)
+      .map((event) => {
+        const label = style.formatValue(event.value)
+        return { x: xScale(event.n), label, width: ctx.measureText(label).width }
+      })
 
-  let lastLabelX = -Infinity
-  for (const event of events) {
-    const x = xScale(event.n)
-    if (Math.abs(x - lastLabelX) < 70) continue
-    lastLabelX = x
-    const up = event.value > top
-    const alignRight = x > area.x + area.w - 90
-    ctx.textAlign = alignRight ? 'right' : 'left'
+    ctx.fillStyle = style.color
+    for (const { x } of marks) {
+      ctx.beginPath()
+      ctx.moveTo(x, edgeY)
+      ctx.lineTo(x - 4.5, edgeY + dir * 7)
+      ctx.lineTo(x + 4.5, edgeY + dir * 7)
+      ctx.closePath()
+      ctx.fill()
+    }
+
+    ctx.fillStyle = style.labelColor
     ctx.textBaseline = up ? 'top' : 'bottom'
-    const labelX = x + (alignRight ? -9 : 9)
-    const labelY = up ? area.y + 2 : area.y + area.h - 2
-    const label = style.formatValue(event.value)
-    ctx.lineWidth = 3
-    ctx.strokeStyle = style.casing
-    ctx.strokeText(label, labelX, labelY)
-    ctx.fillText(label, labelX, labelY)
+    const starts = labelStarts(marks, area.x, area.x + area.w)
+    marks.forEach(({ label }, i) => {
+      const start = starts[i] ?? null
+      if (start === null) return
+      ctx.strokeText(label, start, edgeY)
+      ctx.fillText(label, start, edgeY)
+    })
   }
   ctx.restore()
 }

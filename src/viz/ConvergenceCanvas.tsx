@@ -12,7 +12,7 @@ import {
   type RunningMean,
   type RunningMedian,
 } from '../sim/runningStats.ts'
-import { readToken } from '../theme/theme.ts'
+import { TRACE_TOKENS, readToken } from '../theme/theme.ts'
 import { useReducedMotion } from '../ui/useReducedMotion.ts'
 import {
   DEFAULT_MARGIN,
@@ -24,11 +24,10 @@ import {
   drawTargetLine,
   drawTrace,
   type ChartLayout,
-  type OffScaleEvent,
 } from './draw.ts'
+import { offScaleEvents, runawayValue, type OffScaleEvent } from './offScale.ts'
 import {
   formatReadout,
-  isOffScale,
   makeXScale,
   makeYScale,
   yTickValues,
@@ -36,11 +35,14 @@ import {
 } from './scales.ts'
 import { useAnimationLoop } from './useAnimationLoop.ts'
 import { watchDevicePixelRatio } from './watchDevicePixelRatio.ts'
+import { watchFontLoading } from './watchFontLoading.ts'
 
 interface RunState {
   rng: Rng
   meanAcc: RunningMean
   medianAcc: RunningMedian
+  /* Kept so that a change of axis can judge every sample again. */
+  draws: Float64Array
   meanTrace: Float64Array
   medianTrace: Float64Array
   offScale: OffScaleEvent[]
@@ -64,8 +66,8 @@ interface ViewState {
     grid: string
     label: string
     target: string
-    cauchy: string
-    normal: string
+    trace: string
+    traceText: string
     surface: string
     monoFont: string
   }
@@ -119,7 +121,8 @@ export function ConvergenceCanvas({
   const simRef = useRef<SimState | null>(null)
   const viewRef = useRef<ViewState | null>(null)
   const dirtyRef = useRef(false)
-  const doneAtRef = useRef<number | null>(null)
+  /* How long the finished run has been held, counted in unpaused frames. */
+  const heldMsRef = useRef(0)
 
   const reduced = useReducedMotion()
 
@@ -157,7 +160,7 @@ export function ConvergenceCanvas({
           cfg.location,
           cfg.scale,
           cfg.maxSamples,
-          view.palette.normal,
+          view.palette.trace,
         )
       }
       const xTicks =
@@ -211,8 +214,8 @@ export function ConvergenceCanvas({
           grid: readToken('--line'),
           label: readToken('--text-muted'),
           target: readToken('--target'),
-          cauchy: readToken('--cauchy'),
-          normal: readToken('--normal'),
+          trace: readToken(TRACE_TOKENS[cfg.distribution].line),
+          traceText: readToken(TRACE_TOKENS[cfg.distribution].text),
           surface: readToken('--surface'),
           monoFont: `500 11px ${mono}`,
         },
@@ -225,9 +228,8 @@ export function ConvergenceCanvas({
       const view = viewRef.current
       const sim = simRef.current
       if (!view || !sim) return
-      const cfg = configRef.current
       clearCanvas(view.fg, view.layout)
-      const hue = cfg.distribution === 'cauchy' ? view.palette.cauchy : view.palette.normal
+      const hue = view.palette.trace
       for (let i = sim.runs.length - 1; i >= 0; i--) {
         const run = sim.runs[i]
         if (!run) continue
@@ -248,6 +250,7 @@ export function ConvergenceCanvas({
       if (primary) {
         drawOffScaleMarkers(view.fg, view.layout, view.x, view.y, primary.offScale, {
           color: hue,
+          labelColor: view.palette.traceText,
           casing: view.palette.surface,
           font: view.palette.monoFont,
           formatValue: formatReadout,
@@ -273,15 +276,12 @@ export function ConvergenceCanvas({
           meanPush(run.meanAcc, value)
           medianPush(run.medianAcc, value)
           const meanNow = mean(run.meanAcc)
+          run.draws[sim.count] = value
           run.meanTrace[sim.count] = meanNow
           run.medianTrace[sim.count] = median(run.medianAcc)
           run.lastValue = value
           if (i === 0 && view) {
-            const runaway = isOffScale(view.y, value)
-              ? value
-              : isOffScale(view.y, meanNow)
-                ? meanNow
-                : null
+            const runaway = runawayValue(view.y, value, meanNow)
             if (runaway !== null) {
               run.offScaleCount += 1
               run.offScale.push({ n: sim.count + 1, value: runaway })
@@ -313,7 +313,7 @@ export function ConvergenceCanvas({
 
     const resetSim = () => {
       const cfg = configRef.current
-      doneAtRef.current = null
+      heldMsRef.current = 0
       simRef.current = {
         acc: 0,
         count: 0,
@@ -321,6 +321,7 @@ export function ConvergenceCanvas({
           rng: mulberry32((cfg.seed + i * 0x9e3779b9) >>> 0),
           meanAcc: createRunningMean(),
           medianAcc: createRunningMedian(),
+          draws: new Float64Array(cfg.maxSamples),
           meanTrace: new Float64Array(cfg.maxSamples),
           medianTrace: new Float64Array(cfg.maxSamples),
           offScale: [],
@@ -340,7 +341,6 @@ export function ConvergenceCanvas({
       }
       const cfg = configRef.current
       if (sim.count < cfg.maxSamples) {
-        doneAtRef.current = null
         sim.acc = Math.min(sim.acc + dt, 1000)
         const step = 1000 / cfg.samplesPerSecond
         const pending = Math.floor(sim.acc / step)
@@ -354,10 +354,9 @@ export function ConvergenceCanvas({
           }
           sim.acc -= advanced * step
         }
-      } else if (doneAtRef.current === null) {
-        doneAtRef.current = performance.now()
-      } else if (performance.now() - doneAtRef.current > REPLAY_HOLD_MS) {
-        resetSim()
+      } else {
+        heldMsRef.current += dt
+        if (heldMsRef.current > REPLAY_HOLD_MS) resetSim()
       }
       if (dirtyRef.current) renderFrame()
     }
@@ -386,19 +385,29 @@ export function ConvergenceCanvas({
     helpers.emitReadout()
   }, [resetKey, reduced, helpers])
 
-  /* Axis mode change only rebuilds scales and redraws; the run continues. */
+  /* Axis mode change rebuilds scales, counts the off-scale samples again on
+     the new axis and redraws; the run continues. */
   useEffect(() => {
     helpers.rebuildView()
     const sim = simRef.current
     const view = viewRef.current
     const primary = sim?.runs[0]
-    if (primary && view) {
-      primary.offScale = primary.offScale.filter((e) => isOffScale(view.y, e.value))
+    if (sim && primary && view) {
+      const { count, latest } = offScaleEvents(
+        view.y,
+        primary.draws,
+        primary.meanTrace,
+        sim.count,
+        MAX_MARKERS,
+      )
+      primary.offScaleCount = count
+      primary.offScale = latest
     }
     helpers.renderFrame()
+    helpers.emitReadout()
   }, [config.yMode, helpers])
 
-  /* Resize and theme switches redraw both layers from current state. */
+  /* Resize, theme switches and late font loads redraw both layers from current state. */
   useEffect(() => {
     const wrapper = wrapperRef.current
     if (!wrapper) return
@@ -409,6 +418,7 @@ export function ConvergenceCanvas({
     const resizeObserver = new ResizeObserver(redraw)
     resizeObserver.observe(wrapper)
     const stopDprWatch = watchDevicePixelRatio(redraw)
+    const stopFontWatch = watchFontLoading(redraw)
     const themeObserver = new MutationObserver(redraw)
     themeObserver.observe(document.documentElement, {
       attributes: true,
@@ -417,6 +427,7 @@ export function ConvergenceCanvas({
     return () => {
       resizeObserver.disconnect()
       stopDprWatch()
+      stopFontWatch()
       themeObserver.disconnect()
     }
   }, [helpers])

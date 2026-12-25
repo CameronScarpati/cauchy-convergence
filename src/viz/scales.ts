@@ -70,11 +70,17 @@ export function isOffScale(scale: NumericScale, value: number): boolean {
   return value < Math.min(d0, d1) || value > Math.max(d0, d1)
 }
 
+/* The tick labels are 11px tall, so closer ones would run together. */
+const MIN_TICK_GAP = 11
+
 /* Symlog's own ticks are unreadable; signed decades are the honest labels
-   for a log-compressed axis. Linear mode defers to d3's nice ticks. */
+   for a log-compressed axis. A wide scale parameter crowds the lowest ones
+   around 0, and those are left out. Linear mode defers to d3's nice ticks. */
 export function yTickValues(mode: YMode, scale: NumericScale): number[] {
   if (mode === 'linear') return scale.ticks(7)
-  const decades = [1, 10, 100, 1e3, 1e4, 1e6].filter((d) => d <= SYMLOG_LIMIT)
+  const decades = [1, 10, 100, 1e3, 1e4, 1e6].filter(
+    (d) => d <= SYMLOG_LIMIT && Math.abs(scale(d) - scale(0)) >= MIN_TICK_GAP,
+  )
   return [...decades.map((d) => -d).reverse(), 0, ...decades]
 }
 

@@ -97,6 +97,21 @@ describe('yTickValues', () => {
     ])
   })
 
+  it('keeps labels 11 px apart at every scale and plot height', () => {
+    for (const height of [270, 372, 552]) {
+      for (let step = 1; step <= 50; step++) {
+        const sym = makeYScale('symlog', 0, step / 10, [height, 0])
+        const ticks = yTickValues('symlog', sym)
+        expect(ticks).toContain(0)
+        expect(ticks).toContain(SYMLOG_LIMIT)
+        for (let i = 1; i < ticks.length; i++) {
+          const gap = sym(ticks[i - 1] ?? NaN) - sym(ticks[i] ?? NaN)
+          expect(gap).toBeGreaterThanOrEqual(11)
+        }
+      }
+    }
+  })
+
   it('returns nice linear ticks covering the domain', () => {
     const lin = makeYScale('linear', 0, 1, [400, 0])
     const ticks = yTickValues('linear', lin)

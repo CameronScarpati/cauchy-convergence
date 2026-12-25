@@ -113,6 +113,13 @@ export function toggleTheme(
   return next
 }
 
+/* The color tokens of each distribution on the chart. Small text takes its own
+   token, because the hue of the Cauchy traces is too light for it. */
+export const TRACE_TOKENS = {
+  cauchy: { line: '--cauchy', text: '--cauchy-text' },
+  normal: { line: '--normal', text: '--normal' },
+} as const
+
 /* Canvas code cannot use CSS custom properties directly, so it reads the
    computed token values off the themed root element. */
 export function readToken(name: string, el: Element = document.documentElement): string {
