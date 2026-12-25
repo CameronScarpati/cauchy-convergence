@@ -144,7 +144,8 @@ export function drawTargetLine(
  * The 95% central band for the running mean of Normal draws, bounded by
  * location plus and minus 1.96 sigma over the square root of n. Sampled
  * geometrically so the funnel mouth stays smooth. The Cauchy gets no band
- * on purpose: with no variance there is nothing of the kind to draw.
+ * on purpose: it would never tighten, because the average of n Cauchy
+ * samples spreads exactly as widely as one sample.
  */
 export function drawNormalBand(
   ctx: CanvasRenderingContext2D,

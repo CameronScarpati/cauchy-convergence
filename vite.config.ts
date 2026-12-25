@@ -9,7 +9,8 @@ import react from '@vitejs/plugin-react'
  * UTF-8, where lone surrogates are unencodable, so the shipped chunk gets
  * U+FFFD garbage and KaTeX mis-lexes every control sequence. Doubling the
  * backslash keeps the escape textual: the RegExp engine decodes it instead
- * of the JS parser, with identical semantics, and the chunk stays ASCII.
+ * of the JS parser, with identical semantics, and no lone surrogate is left
+ * to write.
  * Safe to drop once rolldown escapes lone surrogates on output.
  */
 function katexSurrogateEscapes(): Plugin {

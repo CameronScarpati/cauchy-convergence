@@ -12,7 +12,7 @@ Try it live at [cauchy-convergence.netlify.app](https://cauchy-convergence.netli
 
 Draw random numbers from a Cauchy distribution and watch the running average. It never converges. Draw from a Normal distribution and the running average settles quickly. The Cauchy has no mean for the average to converge to, so no matter how many samples you take, one rare but enormous value can throw the average off again. The running median, on the other hand, does settle, because the median is a stable estimate of where the distribution is centered.
 
-In Normal mode the chart switches to a logarithmic sample axis and draws the 95 percent band for the running mean, which tightens like one over the square root of n while the trace threads it. The Cauchy chart has no band to draw, because the Cauchy has no variance.
+In Normal mode the chart switches to a logarithmic sample axis and draws the 95 percent band for the running mean, which tightens like one over the square root of n while the trace threads it. The Cauchy chart has no band, because it would never tighten: the average of n Cauchy samples spreads exactly as widely as a single sample.
 
 ![Normal mode. The running mean threads a shaded 95 percent funnel that tightens as samples accumulate, on a logarithmic sample axis.](docs/normal-funnel.png)
 

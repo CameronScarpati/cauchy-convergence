@@ -27,6 +27,16 @@ export const DEFAULT_CONFIG: SimConfig = {
   runs: 1,
 }
 
+/* What the sliders can express. Presets bypass the sliders, so they must stay
+   inside these too. */
+export const LIMITS = {
+  location: { min: -5, max: 5, step: 0.1 },
+  scale: { min: 0.1, max: 5, step: 0.1 },
+  runs: { min: 1, max: 5, step: 1 },
+} as const
+
+export const SPEED_STOPS = [25, 50, 100, 250, 500, 1000, 2000]
+
 /* Snapshot of the primary run, throttled out of the draw loop for React. */
 export interface Readout {
   n: number
@@ -76,7 +86,7 @@ export const PRESETS: Preset[] = [
   },
   {
     label: 'The law holds here',
-    note: 'Normal draws settle inside the tightening 95 percent band, which is what the Law of Large Numbers usually looks like.',
+    note: 'The running mean of Normal draws settles inside the tightening 95 percent band, which is what the Law of Large Numbers usually looks like.',
     config: {
       distribution: 'normal',
       location: 0,

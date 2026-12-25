@@ -158,7 +158,8 @@ describe('theme', () => {
 })
 
 /* A page with the two theme-color metas of index.html, whose --bg follows the
-   data-theme of its root as tokens.css does. */
+   data-theme of its root as tokens.css does. Any other selector finds nothing
+   and any other token is empty, as in a browser. */
 function fakePage() {
   const root = fakeRoot()
   const metas = ['#F6F7F6', '#101418'].map((color) => {
@@ -166,9 +167,14 @@ function fakePage() {
     meta.setAttribute('content', color)
     return meta
   })
-  vi.stubGlobal('document', { documentElement: root, querySelectorAll: () => metas })
+  vi.stubGlobal('document', {
+    documentElement: root,
+    querySelectorAll: (selector: string) =>
+      selector === 'meta[name="theme-color"]' ? metas : [],
+  })
+  const background = () => (getTheme(root) === 'dark' ? ' #101418' : ' #F6F7F6')
   vi.stubGlobal('getComputedStyle', () => ({
-    getPropertyValue: () => (getTheme(root) === 'dark' ? ' #101418' : ' #F6F7F6'),
+    getPropertyValue: (name: string) => (name === '--bg' ? background() : ''),
   }))
   const colors = () => metas.map((meta) => meta.getAttribute('content'))
   return { root, colors }

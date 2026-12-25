@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { PRESETS, type SimConfig } from '../config.ts'
-
-const SPEED_STOPS = [25, 50, 100, 250, 500, 1000, 2000]
+import { LIMITS, PRESETS, SPEED_STOPS, type SimConfig } from '../config.ts'
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const
 
@@ -116,9 +114,7 @@ export function Controls({
         </span>
         <input
           type="range"
-          min={-5}
-          max={5}
-          step={0.1}
+          {...LIMITS.location}
           value={config.location}
           onChange={(event) => onChange({ location: Number(event.target.value) })}
         />
@@ -131,9 +127,7 @@ export function Controls({
         </span>
         <input
           type="range"
-          min={0.1}
-          max={5}
-          step={0.1}
+          {...LIMITS.scale}
           value={config.scale}
           onChange={(event) => onChange({ scale: Number(event.target.value) })}
         />
@@ -164,9 +158,7 @@ export function Controls({
         </span>
         <input
           type="range"
-          min={1}
-          max={5}
-          step={1}
+          {...LIMITS.runs}
           value={config.runs}
           onChange={(event) => onChange({ runs: Number(event.target.value) })}
         />

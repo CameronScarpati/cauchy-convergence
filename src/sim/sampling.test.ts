@@ -31,6 +31,21 @@ describe('cauchySample', () => {
     expect(draws[Math.floor(n / 4)]).toBeCloseTo(-1.5, 1)
     expect(draws[Math.floor((3 * n) / 4)]).toBeCloseTo(-0.5, 1)
   })
+
+  /* 95 percent of standard Cauchy draws lie within 12.706 of the center. If
+     averaging helped, the share would climb towards 1 as n grows. */
+  it.each([1, 10, 1000])('spreads averages of %i draws as widely as one draw', (n) => {
+    const seeds = 2000
+    let within = 0
+    for (let seed = 0; seed < seeds; seed++) {
+      const rng = mulberry32(seed)
+      let sum = 0
+      for (let i = 0; i < n; i++) sum += cauchySample(rng, 0, 1)
+      if (Math.abs(sum / n) <= 12.706) within += 1
+    }
+    expect(within / seeds).toBeGreaterThan(0.93)
+    expect(within / seeds).toBeLessThan(0.97)
+  })
 })
 
 describe('normalSample', () => {

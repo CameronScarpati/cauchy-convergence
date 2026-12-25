@@ -46,7 +46,9 @@ export function makeYScale(
 ): NumericScale {
   if (mode === 'symlog') {
     /* The symlog constant is tuned near the scale parameter so typical
-       draws render linearly and only tail spikes compress. */
+       draws render linearly and only tail spikes compress. That holds while
+       the location is near 0: the axis is always centred on 0, so draws
+       around a location far from it are compressed too. */
     return scaleSymlog()
       .domain([-SYMLOG_LIMIT, SYMLOG_LIMIT])
       .constant(Math.max(gamma, 0.01))

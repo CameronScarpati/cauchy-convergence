@@ -42,9 +42,13 @@ describe('makeYScale symlog', () => {
     expect(y(-1e15)).toBe(400)
   })
 
-  it('keeps typical draws in a usable band rather than crushed at center', () => {
-    const px = 200 - y(1)
-    expect(px).toBeGreaterThan(10)
+  it.each([
+    [0.1, 15.05],
+    [1, 20.07],
+    [5, 26.14],
+  ])('keeps a draw one scale unit out clear of the center at scale %s', (gamma, px) => {
+    const scaled = makeYScale('symlog', 0, gamma, [400, 0])
+    expect(200 - scaled(gamma)).toBeCloseTo(px, 2)
   })
 })
 
@@ -97,8 +101,8 @@ describe('yTickValues', () => {
     const lin = makeYScale('linear', 0, 1, [400, 0])
     const ticks = yTickValues('linear', lin)
     expect(ticks.length).toBeGreaterThan(3)
-    expect(Math.min(...ticks)).toBeGreaterThanOrEqual(-10)
-    expect(Math.max(...ticks)).toBeLessThanOrEqual(10)
+    expect(Math.min(...ticks)).toBe(-10)
+    expect(Math.max(...ticks)).toBe(10)
   })
 })
 
