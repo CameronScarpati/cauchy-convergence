@@ -27,18 +27,6 @@ export function getTheme(root: ThemeRoot = document.documentElement): ThemeName 
   return root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'
 }
 
-/** Calls back when the theme changes, by a click or by the system. Returns the clean-up. */
-export function watchTheme(onChange: () => void): () => void {
-  const observer = new MutationObserver(onChange)
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['data-theme'],
-  })
-  return () => {
-    observer.disconnect()
-  }
-}
-
 export function systemTheme(): ThemeName {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }

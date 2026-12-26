@@ -7,7 +7,6 @@ import {
   themeStorage,
   toggleTheme,
   watchSystemTheme,
-  watchTheme,
 } from './theme.ts'
 
 function fakeRoot() {
@@ -155,43 +154,6 @@ describe('theme', () => {
       fire({ matches: false })
       expect(getTheme(root)).toBe('light')
     }
-  })
-})
-
-describe('theme watch', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
-  it('reports every theme change on the root until the clean-up', () => {
-    const watchers = new Set<() => void>()
-    const root = fakeRoot()
-    vi.stubGlobal('document', { documentElement: root, querySelectorAll: () => [] })
-    vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '' }))
-    vi.stubGlobal(
-      'MutationObserver',
-      class {
-        private readonly callback: () => void
-        constructor(callback: () => void) {
-          this.callback = callback
-        }
-        observe(target: unknown, options: MutationObserverInit) {
-          if (target === root && options.attributeFilter?.includes('data-theme')) {
-            watchers.add(this.callback)
-          }
-        }
-        disconnect() {
-          watchers.delete(this.callback)
-        }
-      },
-    )
-    const seen: string[] = []
-    const stop = watchTheme(() => seen.push(getTheme()))
-    setTheme('dark')
-    for (const notify of watchers) notify()
-    expect(seen).toEqual(['dark'])
-    stop()
-    expect(watchers.size).toBe(0)
   })
 })
 

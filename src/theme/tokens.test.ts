@@ -1,10 +1,7 @@
-/// <reference types="node" />
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import styles from '../index.css?raw'
 import { TRACE_TOKENS } from './theme.ts'
-
-const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8')
-const styles = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
+import css from './tokens.css?raw'
 
 /* The hex value of a token in one theme; dark falls back to the light value. */
 function token(name: string, theme: 'light' | 'dark'): string {
