@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { TRACE_TOKENS } from './theme.ts'
 
 const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8')
+const styles = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
 
 /* The hex value of a token in one theme; dark falls back to the light value. */
 function token(name: string, theme: 'light' | 'dark'): string {
@@ -40,5 +41,26 @@ describe('labels on the chart', () => {
   ] as const)('%s values hold 4.5:1 on the %s surface', (distribution, theme) => {
     const text = token(TRACE_TOKENS[distribution].text, theme)
     expect(contrast(text, token('--surface', theme))).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+/* The color token that a rule of index.css uses for a property. */
+function tokenOf(selector: string, property: string): string {
+  const start = styles.indexOf(`\n${selector} {`)
+  const body = start < 0 ? '' : styles.slice(start, styles.indexOf('}', start))
+  const match = new RegExp(`\\s${property}:[^;]*var\\((--[\\w-]+)\\);`).exec(body)
+  if (!match?.[1]) throw new Error(`No ${property} token in ${selector}`)
+  return match[1]
+}
+
+describe.each(['light', 'dark'] as const)('controls in the %s theme hold 3:1', (theme) => {
+  it.each([
+    ['.segmented input:checked:focus-visible + span', 'outline-color', '--text'],
+    ['.seed-field input', 'border', '--surface'],
+    ["input[type='range']::-webkit-slider-runnable-track", 'background', '--surface'],
+    ["input[type='range']::-moz-range-track", 'background', '--surface'],
+  ])('%s', (selector, property, behind) => {
+    const front = token(tokenOf(selector, property), theme)
+    expect(contrast(front, token(behind, theme))).toBeGreaterThanOrEqual(3)
   })
 })
