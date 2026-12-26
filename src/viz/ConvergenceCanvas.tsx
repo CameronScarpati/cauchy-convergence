@@ -380,6 +380,11 @@ export function ConvergenceCanvas({
   useEffect(() => {
     helpers.resetSim()
     helpers.rebuildView()
+  }, [resetKey, helpers])
+
+  /* Reduced motion completes the run at once. Switching it off keeps the
+     finished run, so a paused chart is never left empty. */
+  useEffect(() => {
     if (reduced) helpers.advanceSamples(configRef.current.maxSamples)
     helpers.renderFrame()
     helpers.emitReadout()
