@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { Readout, SimConfig } from '../config.ts'
+import { runKey, type Readout, type SimConfig } from '../config.ts'
 import { mulberry32, type Rng } from '../sim/prng.ts'
 import { cauchySample, normalSample } from '../sim/sampling.ts'
 import {
@@ -367,15 +367,7 @@ export function ConvergenceCanvas({
   const helpers = helpersRef.current
 
   /* Full reset: the experiment itself changed, or a replay was requested. */
-  const resetKey = [
-    config.distribution,
-    config.location,
-    config.scale,
-    config.seed,
-    config.runs,
-    config.maxSamples,
-    restartToken,
-  ].join('|')
+  const resetKey = `${runKey(config)}|${restartToken}`
 
   useEffect(() => {
     helpers.resetSim()

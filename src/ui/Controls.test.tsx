@@ -15,7 +15,7 @@ function panel(config: SimConfig = DEFAULT_CONFIG): string {
       paused={false}
       onChange={noop}
       onPreset={noop}
-      onTogglePause={noop}
+      onPause={noop}
       onRestart={noop}
       onReseed={noop}
     />,

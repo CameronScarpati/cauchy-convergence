@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 import { LIMITS, PRESETS, SPEED_STOPS, type SimConfig } from '../config.ts'
+import { PauseButton } from './PauseButton.tsx'
 import { useReducedMotion } from './useReducedMotion.ts'
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const
@@ -24,7 +25,7 @@ interface ControlsProps {
   paused: boolean
   onChange: (patch: Partial<SimConfig>) => void
   onPreset: (config: SimConfig) => void
-  onTogglePause: () => void
+  onPause: (paused: boolean) => void
   onRestart: () => void
   onReseed: () => void
 }
@@ -34,7 +35,7 @@ export function Controls({
   paused,
   onChange,
   onPreset,
-  onTogglePause,
+  onPause,
   onRestart,
   onReseed,
 }: ControlsProps) {
@@ -214,9 +215,7 @@ export function Controls({
             }}
           />
         </label>
-        <button type="button" disabled={reduced} onClick={onTogglePause}>
-          {paused ? 'Resume' : 'Pause'}
-        </button>
+        <PauseButton paused={paused} disabled={reduced} onChange={onPause} />
         <button type="button" disabled={reduced} onClick={onRestart}>
           Restart
         </button>

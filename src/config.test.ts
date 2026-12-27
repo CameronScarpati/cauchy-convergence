@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { LIMITS, PRESETS, SPEED_STOPS } from './config.ts'
+import {
+  DEFAULT_CONFIG,
+  LIMITS,
+  PRESETS,
+  SPEED_STOPS,
+  runKey,
+  type SimConfig,
+} from './config.ts'
 
 /* Presets bypass the sliders, so they must stay inside the ranges the
    sliders can express or the controls desync from the running config. */
@@ -31,5 +38,28 @@ describe('classroom presets', () => {
         preset.config.distribution === 'normal' ? 'linear' : 'symlog',
       )
     }
+  })
+})
+
+describe('runKey', () => {
+  const other: SimConfig = {
+    distribution: 'normal',
+    location: 1,
+    scale: 2,
+    seed: 43,
+    samplesPerSecond: 500,
+    maxSamples: 4000,
+    yMode: 'linear',
+    runs: 2,
+  }
+  const settings = Object.keys(DEFAULT_CONFIG) as (keyof SimConfig)[]
+  const startsNewRun = (setting: keyof SimConfig) =>
+    runKey({ ...DEFAULT_CONFIG, [setting]: other[setting] }) !== runKey(DEFAULT_CONFIG)
+
+  it('changes with every setting but the speed and the vertical axis', () => {
+    expect(settings.filter((setting) => !startsNewRun(setting))).toEqual([
+      'samplesPerSecond',
+      'yMode',
+    ])
   })
 })

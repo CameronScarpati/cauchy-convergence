@@ -60,3 +60,28 @@ it('a paused run is not emptied when reduced motion is switched on and off', () 
   render(true)
   expect(n).toBe(DEFAULT_CONFIG.maxSamples)
 })
+
+it.each([
+  ['a restart', { restartToken: 1 }],
+  ['a new seed', { config: { ...DEFAULT_CONFIG, seed: DEFAULT_CONFIG.seed + 1 } }],
+])('starts again on %s', (_name, change) => {
+  let n = -1
+  const render = (props: object) => {
+    hooks.at = 0
+    ConvergenceCanvas({
+      config: DEFAULT_CONFIG,
+      paused: false,
+      onReadout: (readout) => {
+        n = readout.n
+      },
+      ...props,
+    })
+    for (const run of hooks.effects.splice(0)) run()
+  }
+  render({})
+  hooks.frame(100)
+  vi.advanceTimersByTime(250)
+  expect(n).toBeGreaterThan(0)
+  render(change)
+  expect(n).toBe(0)
+})

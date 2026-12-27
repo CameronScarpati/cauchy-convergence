@@ -27,6 +27,13 @@ export const DEFAULT_CONFIG: SimConfig = {
   runs: 1,
 }
 
+/* The settings that start a new run when they change. The speed and the
+   vertical axis act on the run that is on the chart. */
+export function runKey(config: SimConfig): string {
+  const { distribution, location, scale, seed, runs, maxSamples } = config
+  return [distribution, location, scale, seed, runs, maxSamples].join('|')
+}
+
 /* What the sliders can express. Presets bypass the sliders, so they must stay
    inside these too. */
 export const LIMITS = {
